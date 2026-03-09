@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# claude code
+.claude
+claude.md
+
+# API key
+.env
+
+# IDE
+.vscode/
+
+# logs
+*texput.log
+
+# data
+/data
+/output
