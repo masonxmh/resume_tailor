@@ -1,27 +1,41 @@
-Education & Requirement
+About the job
+Join Mutual of Omaha’s Data Science team and help bridge traditional analytics with modern, agentic AI solutions. This is an applied, hybrid data science role that combines analytical rigor, analytics engineering, and hands on exposure to modern AI systems. In this role, you will partner with business stakeholders to develop and deploy AI driven models and analytical solutions focused on detecting fraud, promoting sales growth, and reducing operational costs, with an emphasis on scalable, production ready implementations. We’re looking for a hands on data scientist who is comfortable working across SQL, Python, dbt, and Snowflake, and who has experience building AI driven models, chatbots, and agent based solutions to power conversational analytics and automated decisioning.
+Data Scientist - Remote
 
-Less than twelve (12) months of experience in analytics, data science, and business intelligence
-Experience in developing algorithms, predictive analytics, or statistical models is required
-Experience in analyzing large data sets that have complex designs that are unstructured, structured, and semi-structured is also required
-Experience in the use of statistical packages is required
-Experience in the areas of medical or health services is preferred
-Bachelor’s degree in a related field or any non-related field along with a certification in data science from an accredited institution is required
+Join Mutual of Omaha’s Data Science team and help bridge traditional analytics with modern, agentic AI solutions. This is an applied, hybrid data science role that combines analytical rigor, analytics engineering, and hands‑on exposure to modern AI systems.
+In this role, you will partner with business stakeholders to develop and deploy AI‑driven models and analytical solutions focused on detecting fraud, promoting sales growth, and reducing operational costs, with an emphasis on scalable, production‑ready implementations.
+We’re looking for a hands‑on data scientist who is comfortable working across SQL, Python, dbt, and Snowflake, and who has experience building AI‑driven models, chatbots, and agent‑based solutions to power conversational analytics and automated decisioning. 
+What We Offer
 
-Key Qualifications
+Salary: $100,000-$130,000, plus annual bonus eligibility
+Retirement: 401(k) with 2% company contribution and up to 6% match
+Time Off: Vacation, personal time, and paid holidays
+Work Arrangement: Possible 100% remote
+Eligibility: Must not require employment sponsorship now or in the future
+ 
+What You’ll Do
 
-Working knowledge and understanding in the following areas:
-Manipulating large datasets and using database and general-purpose programming language (such as Hadoop MapReduce, Python, JavaScript, or other big data frameworks, Java)
-Basic principles of distributed computing and/or distributed databases
-Understanding new concepts down to the theorems and to come out with original solutions to mathematical issues
-One or more business/functional areas
-Diagnosis and procedure coding and medical terminology
-Managed care, claims payment processes, and insurance terminology
-Implementation of LLM Models and GenAI solutions
-Strong analysis and critical thinking skills
-Excellent communication and interpersonal skills
-In addition to advanced analytic skills, this role is proficient at integrating and preparing large, varied datasets, architecting specialized databases and computing environments, and communicating end results
-Proven ability to:
-Demonstrate a commitment to support strategic priorities to become a 5 Star Health Plan and incorporate LEAN principles into daily work
-Multi-task while maintaining careful attention to detail
-Solve complex problems
-Be an independent self-starter who is driven to success, takes great pride in accomplishments and works with a sense of urgency to meet deadlines and address competing priorities
+Partner with business stakeholders to translate analytical and operational needs into clear technical and AI system requirements
+Build and support AI‑enabled analytical workflows using Python and SQL
+Extract, transform, and analyze data using Snowflake and dbt
+Design modular, production‑ready AI solutions leveraging AWS services (e.g., Bedrock, SageMaker, Lambda), in partnership with platform and engineering teams
+Apply a full‑stack analytics and AI mindset to ensure smooth data flow from backend data sources through AI logic to user‑facing interfaces
+Develop evaluation metrics and monitoring frameworks to assess accuracy, reliability, performance, and cost of AI and analytical models
+Research, prototype, and refine agentic AI solutions using orchestration frameworks such as LangGraph before scaling them into production workflows
+ 
+What You’ll Bring (Required)
+
+Graduate degree in an analytical field (e.g., Math, Statistics, Computer Science, Analytics)
+1+ years of experience in an analytically driven role
+Strong proficiency in Python and SQL
+Working knowledge of dbt for analytics engineering and data transformation
+Hands‑on experience with Snowflake in large‑scale analytical environments
+Experience contributing to or working with AI agents, such as LLM‑based workflows, tool‑calling, or orchestrated prompt pipelines
+Understanding of production‑grade analytics and AI solutions, including reliability, security, and scalability
+ 
+Preferred
+
+Familiarity with insurance data, including exposure to claims, policy, or actuarial datasets
+Experience with AWS Bedrock Agents and action group integration
+Familiarity with generative AI patterns such as RAG and enterprise AI deployment pipelines
+Ability to navigate ambiguity and deliver solutions in fast‑moving environments

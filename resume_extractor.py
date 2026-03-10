@@ -10,6 +10,7 @@ Output:  data/personal_profile.json
 
 import sys
 import json
+import re
 import argparse
 import subprocess
 from pathlib import Path
@@ -29,13 +30,12 @@ DATA_DIR.mkdir(exist_ok=True)
 
 # ── Empty schemas ─────────────────────────────────────────────────────────────
 EMPTY_SKILLS = {
-    "Programming": [],
-    "Data Analysis": [],
-    "Machine Learning & AI": [],
-    "Visualization": [],
-    "Tools & Platforms": [],
+    "Programming Language": [],
+    "ML&AI": [],
+    "Data Analysis & Visualization": [],
     "Statistical Analysis": [],
-    "Others": [],
+    "Tools": [],
+    "Data Engineering": [],
 }
 
 EMPTY_PROFILE = {
@@ -259,6 +259,16 @@ def _normalize_entry(entry: dict) -> dict:
         entry.pop("skills")
     entry.pop("achievement_ids", None)
     entry.pop("role", None)
+    # Strip parenthetical content from project_name → fold into tags
+    if "project_name" in entry:
+        name = entry["project_name"]
+        parens = re.findall(r'\(([^)]+)\)', name)
+        if parens:
+            entry["project_name"] = re.sub(r'\s*\([^)]+\)', '', name).strip()
+            extracted = [t.strip() for p in parens for t in p.split(',') if t.strip()]
+            existing = {t.lower() for t in entry.get("tags", [])}
+            entry.setdefault("tags", [])
+            entry["tags"] += [t for t in extracted if t.lower() not in existing]
     # ensure adaptable default
     entry.setdefault("adaptable", True)
     return entry
@@ -269,7 +279,12 @@ def _is_work_dup(a: dict, b: dict) -> bool:
 
 
 def _is_proj_dup(a: dict, b: dict) -> bool:
-    return a.get("project_name", "").lower() == b.get("project_name", "").lower()
+    name_a = a.get("project_name", "").lower()
+    name_b = b.get("project_name", "").lower()
+    if name_a == name_b:
+        return True
+    # Fuzzy: high token overlap catches minor wording differences
+    return _similar_bullets(name_a, name_b, threshold=0.75)
 
 
 def _merge(old: dict, new: dict) -> tuple[dict, bool]:
@@ -405,77 +420,8 @@ def merge_profile(existing: dict, new_p: dict) -> tuple[dict, int]:
     return merged, updated
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  Auto skill sync from experience bank
-# ══════════════════════════════════════════════════════════════════════════════
-def _categorize_new_skills(skills_list: list) -> dict:
-    """Ask Claude to categorize a list of skills into the 7 fixed categories."""
-    if not skills_list:
-        return {}
-    cats = list(EMPTY_SKILLS.keys())
-    prompt = (
-        "Categorize the following skills into exactly these categories:\n"
-        f"{', '.join(cats)}\n\n"
-        "Skills to categorize:\n" + "\n".join(f"- {s}" for s in skills_list) +
-        "\n\nReturn ONLY valid JSON like:\n"
-        '{"Programming": [...], "Data Analysis": [...], "Machine Learning & AI": [...], '
-        '"Visualization": [...], "Tools & Platforms": [...], "Statistical Analysis": [...], "Others": [...]}\n'
-        "Place each skill in exactly one category. Use empty list [] for categories with no match. "
-        "Return ONLY the JSON object, nothing else."
-    )
-    client = anthropic.Anthropic(api_key=get_api_key())
-    response = client.messages.create(
-        model=get_model(),
-        max_tokens=1024,
-        messages=[{"role": "user", "content": prompt}]
-    )
-    raw = response.content[0].text.strip()
-    if raw.startswith("```"):
-        raw = raw.split("```")[1]
-        if raw.startswith("json"):
-            raw = raw[4:]
-    return json.loads(raw.strip())
 
 
-def sync_skills_from_bank(profile: dict, bank: dict) -> int:
-    """Collect all skills from bank entries missing from profile.skills; auto-categorize and merge."""
-    existing_skills: set = set()
-    skill_dict = profile.get("skills bank", {})
-    if isinstance(skill_dict, dict):
-        for items in skill_dict.values():
-            existing_skills.update(s.lower() for s in items)
-
-    new_skills = []
-    for entry in bank.get("work_experience", []) + bank.get("projects", []):
-        for s in entry.get("tags", []):
-            if s.lower() not in existing_skills:
-                new_skills.append(s)
-                existing_skills.add(s.lower())
-
-    if not new_skills:
-        return 0
-
-    print(f"\n🔍  Found {len(new_skills)} new skill(s) from experience bank — auto-categorizing...")
-    try:
-        categorized = _categorize_new_skills(new_skills)
-    except Exception as e:
-        print(f"  ⚠️  Skill categorization failed: {e}")
-        return 0
-
-    added = 0
-    base = profile.setdefault("skills bank", {cat: [] for cat in EMPTY_SKILLS})
-    for cat, items in categorized.items():
-        existing_cat = base.get(cat, [])
-        existing_lower = {s.lower() for s in existing_cat}
-        for s in items:
-            if s.lower() not in existing_lower:
-                existing_cat.append(s)
-                existing_lower.add(s.lower())
-                added += 1
-                print(f"  +  [{cat}] {s}")
-        base[cat] = existing_cat
-    profile["skills bank"] = base
-    return added
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -491,9 +437,6 @@ def process_text(text: str):
     stats["profile_updated"] = profile_updates
 
     save_json(EXPERIENCE_F, bank)
-    skills_added = sync_skills_from_bank(profile, bank)
-    stats["skills_synced"] = skills_added
-
     save_json(PROFILE_F, profile)
     _print_summary(bank, stats)
 
@@ -511,7 +454,6 @@ def _print_summary(bank: dict, stats: dict):
     print(f"  Entries added     : {stats.get('added', 0)}")
     print(f"  Duplicates merged : {stats.get('merged', 0)}")
     print(f"  Profile fields    : {stats.get('profile_updated', 0)} updated")
-    print(f"  Skills auto-added : {stats.get('skills_synced', 0)}")
     print("═" * 52)
     print(f"\n  📁  data/personal_profile.json")
     print(f"  📁  data/experience_bank.json")

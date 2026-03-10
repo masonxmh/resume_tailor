@@ -87,29 +87,54 @@ def _build_header(profile: dict) -> str:
     contact_line = " $|$ ".join(parts)
     return (
         rf"{{\Large \textbf{{{name}}}}} \\" + "\n"
-        rf"{{\footnotesize {contact_line}}}"
+        rf"{{\small {contact_line}}}"
     )
 
 
+_DEGREE_ABBREV = {
+    "master of science": "M.S.",
+    "master of arts": "M.A.",
+    "bachelor of science": "B.S.",
+    "bachelor of arts": "B.A.",
+    "doctor of philosophy": "Ph.D.",
+    "master of business administration": "M.B.A.",
+}
+
+
+def _build_summary(profile: dict) -> str:
+    """Render the professional summary from personal_profile.json."""
+    return _escape(profile.get("summary", ""))
+
+
 def _build_education(education: list) -> str:
-    r"""Render education entries using \resumeSchoolHeading."""
+    r"""Render education entries using \resumeSchoolHeading.
+
+    Format:
+      \resumeSchoolHeading
+      {\textbf{Institution} $|$ \emph{Degree, Field} $|$ Location}{Start --- End}\\
+    """
     lines = []
     for edu in education:
-        degree = _escape(edu.get("degree", ""))
-        field = _escape(edu.get("field", ""))
         institution = _escape(edu.get("institution", ""))
+        degree_raw = edu.get("degree", "")
+        degree = _DEGREE_ABBREV.get(degree_raw.lower(), _escape(degree_raw))
+        field = _escape(edu.get("field", ""))
+        location = _escape(edu.get("location", ""))
         start = _escape(edu.get("start_date", ""))
         end = _escape(edu.get("end_date", ""))
         gpa = edu.get("gpa", "")
         coursework = edu.get("coursework", [])
 
-        dates = f"{start} -- {end}" if start and end else end or start
-        left = rf"\textbf{{{degree}, {field}}}, {institution}"
+        dates = f"{start} --- {end}" if start and end else end or start
+        left = rf"\textbf{{{institution}}} $|$ \emph{{{degree}, {field}}}"
+        if location:
+            left += rf" $|$ {location}"
+
+        lines.append(rf"\resumeSchoolHeading")
+        lines.append(rf"{{{left}}}{{{dates}}}\\")
+
         if gpa:
-            left += rf" \textit{{GPA: {_escape(gpa)}}}"
-
-        lines.append(rf"\resumeSchoolHeading{{{left}}}{{{dates}}}\\")
-
+            lines.append(rf"\textit{{GPA: {_escape(gpa)}}}\\")
         if coursework:
             courses_str = ", ".join(_escape(c) for c in coursework)
             lines.append(rf"\textit{{Relevant Coursework: {courses_str}}}\\")
@@ -123,11 +148,11 @@ def _build_education(education: list) -> str:
 
 def generate_template() -> Path:
     """
-    Read personal_profile.json, fill HEADER + EDUCATION into base_template.tex,
+    Read personal_profile.json, fill HEADER + SUMMARY + EDUCATION into base_template.tex,
     and write assets/resume_template.tex.
 
     The output file still contains:
-      {{SUMMARY}}, {{SKILLS_SECTION}}, {{EXPERIENCE_SECTION}}, {{PROJECTS_SECTION}}
+      {{SKILLS_SECTION}}, {{EXPERIENCE_SECTION}}, {{PROJECTS_SECTION}}
     which are filled per-job-application by fill_template.py.
 
     Returns the path to the written file.
@@ -144,6 +169,7 @@ def generate_template() -> Path:
 
     template = BASE_TEMPLATE.read_text(encoding="utf-8")
     template = template.replace("{{HEADER}}", _build_header(profile))
+    template = template.replace("{{SUMMARY}}", _build_summary(profile))
     template = template.replace("{{EDUCATION_SECTION}}", _build_education(profile.get("education", [])))
 
     OUTPUT_TEMPLATE.write_text(template, encoding="utf-8")

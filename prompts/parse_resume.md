@@ -36,25 +36,24 @@ Return a JSON object with this exact top-level structure:
     }
   ],
   "skills bank": {
-    "Programming": [list of programming languages and scripting tools],
-    "Data Analysis": [list of data analysis methods, processes, and frameworks],
-    "Machine Learning & AI": [list of ML/AI libraries, frameworks, and techniques],
-    "Visualization": [list of visualization libraries and tools],
-    "Tools & Platforms": [list of platforms, cloud services, databases, and DevOps tools],
+    "Programming Language": [list of programming languages only],
+    "ML&AI": [list of ML/AI libraries, frameworks, and techniques],
+    "Data Analysis & Visualization": [list of data analysis libraries and visualization tools],
     "Statistical Analysis": [list of statistical methods and techniques],
-    "Others": [list of skills that do not fit any category above]
+    "Tools": [list of dev tools, cloud platforms, and productivity software],
+    "Data Engineering": [list of data engineering frameworks, platforms, and pipeline tools]
   }
 }
 
-Skills categorization rules:
-- Place each skill in exactly one category — the most specific fit.
-- Programming: languages (Python, R, SQL, JavaScript, MATLAB, Bash, etc.) and core libraries tightly coupled to a language (pandas, NumPy, PySpark).
-- Data Analysis: analytical processes, methodologies, and frameworks (ETL, EDA, A/B Testing, pipeline design, data wrangling, feature engineering).
-- Machine Learning & AI: ML/DL libraries and model types (scikit-learn, XGBoost, TensorFlow, PyTorch, LLMs, NLP tools, RAG, embeddings).
-- Visualization: charting and dashboarding tools (Tableau, Power BI, Matplotlib, Seaborn, D3.js, Plotly, Leaflet).
-- Tools & Platforms: infrastructure, cloud, databases, and dev tools (AWS, GCP, Docker, Spark, Elasticsearch, Git, PostgreSQL, Snowflake, Excel).
-- Statistical Analysis: statistical methods (Hypothesis Testing, Monte Carlo Simulation, Time-Series Forecasting, Regression, Bayesian Inference).
-- Others: any skill that does not clearly fit the above — e.g. domain-specific tools, soft skills, certifications, industry methods.
+Skills extraction rules:
+- Extract skills ONLY from the dedicated "Skills" or "Technical Skills" section of the resume. Do NOT infer skills from job description bullets, project descriptions, or anywhere else.
+- Place each extracted skill in exactly one category — the most specific fit.
+- Programming Language: languages only (Python, R, SQL, JavaScript, HTML/CSS, Bash, Excel VBA, MATLAB). Do NOT include libraries, frameworks, or tools here.
+- ML&AI: ML/DL libraries, frameworks, and techniques (scikit-learn, XGBoost, TensorFlow, Keras, PyTorch, Spark MLlib, NLP, RAG, LangChain, Chroma, Prompt Engineering, LLM Applications).
+- Data Analysis & Visualization: data manipulation and visualization libraries (Pandas, NumPy, SciPy, Statsmodels, Matplotlib, Seaborn, Plotly, D3.js, Leaflet).
+- Statistical Analysis: statistical methods and techniques (Hypothesis Testing, A/B Testing, Regression Analysis, Time-Series Forecasting, Monte Carlo Simulation, Bayesian Inference).
+- Tools: dev tools, cloud platforms, and productivity software (Tableau, Power BI, Git, Docker, AWS, GCP, Linux, Jupyter Notebook, VS Code, PostgreSQL, Snowflake, Excel, Flask, FastAPI).
+- Data Engineering: data engineering frameworks, pipeline tools, and big data platforms (Spark, PySpark, ETL, Elasticsearch, REST APIs, Data Pipelines, Airflow, Kafka).
 
 === WORK EXPERIENCE SCHEMA (array items) ===
 {
@@ -79,6 +78,12 @@ Skills categorization rules:
   "tags": [list of skill strings],
   "adaptable": true
 }
+
+Project name rules:
+- project_name must be a plain title only — NO parentheses, NO tech stack in the name.
+  WRONG: "RAG Knowledge Base (LangChain, Chroma, Ollama)"
+  RIGHT: project_name = "RAG Knowledge Base", tags = ["LangChain", "Chroma", "Ollama"]
+- Any tools, libraries, or descriptors in parentheses must be moved to tags instead.
 
 Rules:
 - Use empty string "" for missing text fields (never null)

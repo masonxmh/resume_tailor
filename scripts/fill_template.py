@@ -68,34 +68,6 @@ def escape_latex(text: str) -> str:
     return "".join(result)
 
 
-def build_header(profile: dict) -> str:
-    name = escape_latex(profile.get("full_name", ""))
-    address = escape_latex(profile.get("address", ""))
-    phone = escape_latex(profile.get("phone", ""))
-    email = profile.get("email", "")
-    linkedin = profile.get("linkedin", "")
-    github = profile.get("github", "")
-
-    parts = []
-    if address:
-        parts.append(address)
-    if phone:
-        parts.append(phone)
-    if email:
-        parts.append(rf"\href{{mailto:{email}}}{{{escape_latex(email)}}}")
-    if linkedin:
-        display = linkedin.replace("https://", "").replace("http://", "")
-        parts.append(rf"\href{{{linkedin}}}{{{escape_latex(display)}}}")
-    if github:
-        display = github.replace("https://", "").replace("http://", "")
-        parts.append(rf"\href{{{github}}}{{{escape_latex(display)}}}")
-
-    contact_line = " $|$ ".join(parts)
-    return (
-        rf"{{\Large \textbf{{{name}}}}} \\" + "\n"
-        rf"{{\footnotesize {contact_line}}}"
-    )
-
 
 def build_skills_section(skills: dict) -> str:
     """Each category on its own line ending with \\, matching resume.tex style."""
@@ -157,23 +129,6 @@ def build_projects_section(projects: list) -> str:
     return "\n\n".join(blocks)
 
 
-def build_education_section(education: list) -> str:
-    r"""Uses \resumeSchoolHeading{\textbf{Degree, Field}, Institution}{Start -- End}\\
-    Kept compact so each entry renders as a single line in the PDF."""
-    lines = []
-    for edu in education:
-        degree = escape_latex(edu.get("degree", ""))
-        field = escape_latex(edu.get("field", ""))
-        institution = escape_latex(edu.get("institution", ""))
-        start = escape_latex(edu.get("start_date", ""))
-        end = escape_latex(edu.get("end_date", ""))
-
-        dates = f"{start} -- {end}" if start and end else end or start
-        left = rf"\textbf{{{degree}, {field}}}, {institution}"
-
-        lines.append(rf"\resumeSchoolHeading{{{left}}}{{{dates}}}\\")
-    return "\n".join(lines)
-
 
 def fill_template(profile: dict, tailored: dict, output_dir: Path, output_name: str) -> Path:
     """
@@ -188,16 +143,12 @@ def fill_template(profile: dict, tailored: dict, output_dir: Path, output_name: 
 
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    # HEADER and EDUCATION_SECTION are pre-baked by init_template.py; only dynamic blocks needed.
-    required = [
-        "{{SUMMARY}}", "{{SKILLS_SECTION}}",
-        "{{EXPERIENCE_SECTION}}", "{{PROJECTS_SECTION}}",
-    ]
+    # HEADER, EDUCATION_SECTION, and SUMMARY are pre-baked by init_template.py.
+    required = ["{{SKILLS_SECTION}}", "{{EXPERIENCE_SECTION}}", "{{PROJECTS_SECTION}}"]
     missing = [p for p in required if p not in template]
     if missing:
         raise ValueError(f"Template is missing placeholders: {', '.join(missing)}")
 
-    summary = escape_latex(tailored.get("summary", ""))
     skills = build_skills_section(tailored.get("skills", {}))
     experience = build_experience_section(
         _sort_by_date(tailored.get("work_experience", []), "end_date")
@@ -207,7 +158,6 @@ def fill_template(profile: dict, tailored: dict, output_dir: Path, output_name: 
     )
 
     content = template
-    content = content.replace("{{SUMMARY}}", summary)
     content = content.replace("{{SKILLS_SECTION}}", skills)
     content = content.replace("{{EXPERIENCE_SECTION}}", experience)
     content = content.replace("{{PROJECTS_SECTION}}", projects)

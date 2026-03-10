@@ -1,0 +1,87 @@
+\documentclass[letterpaper, 10pt]{article}
+
+% ========== Packages ==========
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{microtype}
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+%========== Layout ==========
+\usepackage[top=0.5in, bottom=0.5in, left=0.5in, right=0.5in]{geometry}
+\pagenumbering{gobble}
+\urlstyle{same}
+\raggedbottom
+\setlength{\parindent}{0pt}
+
+%==============Font ==========
+\usepackage{newtxtext}
+
+%==============Section Style ===============
+\titleformat{\section}{\vspace{0pt}\scshape\raggedright\large}{}{0em}{}[\titlerule \vspace{2pt}]
+\titlespacing{\section}{0pt}{0pt}{2pt}
+
+%==============List Style ===============
+\setlist[itemize]{
+  leftmargin=1em,
+  itemsep=1pt,
+  topsep=2pt,
+  parsep=0pt,
+  partopsep=0pt
+}
+
+% ========== Custom Commands ==========
+\newcommand{\resumeSubheading}[4]{
+    \textbf{#1} \hfill #2 \\
+    \textit{#3} \hfill \textit{#4}
+}
+\newcommand{\resumeProjectHeading}[2]{
+   #1 \hfill #2
+}
+\newcommand{\resumeSchoolHeading}[2]{
+   #1 \hfill #2
+}
+
+\begin{document}
+
+% -----------Personal Information-----------
+\begin{center}
+{\Large \textbf{Mohan (Mason) Xing}} \\
+{\small Chino Hills, CA 91709 $|$ (510)789-3168 $|$ \href{mailto:masonxmh@gmail.com}{masonxmh@gmail.com} $|$ \href{linkedin.com/in/mx1989/}{linkedin.com/in/mx1989/} $|$ \href{github.com/masonxmh}{github.com/masonxmh}}
+\end{center}
+\vspace{-10pt}
+
+% ---------- Professional Summary ----------
+\section{Professional Summary}
+{
+Process Modeling Engineer turned Data Analyst/Scientist with a Master's Degree in Applied Data Science and 5+ years leveraging operations data analytics and process optimization in the chemical and energy industries. Skilled in prototyping and evaluating end-to-end machine learning and statistical modeling solutions, with expertise in Spark, scikit-learn, TensorFlow, and SQL.
+}
+
+% ---------- Skills ----------
+\section{Skills}
+{\small
+{{SKILLS_SECTION}}
+}
+
+% ---------- Experience ----------
+\section{Professional Experience}
+{{EXPERIENCE_SECTION}}
+
+% ---------- Projects ----------
+\section{Projects}
+{{PROJECTS_SECTION}}
+
+% ---------- Education ----------
+\section{Education}
+\resumeSchoolHeading
+{\textbf{University of Southern California} $|$ \emph{M.S., Applied Data Science} $|$ Los Angeles, CA}{Jan 2021 --- Dec 2022}\\
+\resumeSchoolHeading
+{\textbf{California State University, Long Beach} $|$ \emph{M.S., Chemical Engineering} $|$ Long Beach, CA}{Aug 2016 --- Dec 2017}\\
+\resumeSchoolHeading
+{\textbf{University of California, Berkeley} $|$ \emph{B.S., Chemical Engineering} $|$ Berkeley, CA}{Aug 2011 --- May 2014}\\
+
+\end{document}
