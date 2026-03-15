@@ -39,3 +39,48 @@ Familiarity with insurance data, including exposure to claims, policy, or actuar
 Experience with AWS Bedrock Agents and action group integration
 Familiarity with generative AI patterns such as RAG and enterprise AI deployment pipelines
 Ability to navigate ambiguity and deliver solutions in fast‑moving environments
+
+
+
+High Impact, Low Effort
+1. Compact the experience bank JSON injection
+In phase3_tailor, you use json.dumps(bank, indent=2) — pretty-printing adds ~20–30% extra tokens just for whitespace and newlines. Switch to json.dumps(bank, separators=(',', ':')).
+
+Estimated savings: ~500–800 tokens per run (grows as bank grows)
+2. Strip unused fields from bank before injection
+The full bank includes every field — id, adaptable, tags, location, etc. The LLM only needs id, title/project_name, company, dates, and bullets. Drop the rest before injecting.
+
+Estimated savings: ~300–600 tokens
+High Impact, Medium Effort
+3. Pre-filter experience bank by JD keywords
+Already documented in CLAUDE.md. After Phase 1-2 returns ats_keywords, keep only bank entries matching ≥2 keywords before building the Phase 3-4 prompt. This is the most important fix as the bank grows.
+
+Estimated savings: 30–60% of the 4,507 cached tokens long-term
+4. Split ATS guidelines by phase
+Already in CLAUDE.md. Phase 1-2 only needs Part A (JD extraction rules). Phase 3-4 only needs Parts B–E (rewriting rules). Currently the full file is injected into Phase 3-4.
+
+Estimated savings: ~200–400 tokens per run
+Medium Impact, Low Effort
+5. Shrink the output JSON schema in the prompt
+The schema block in rewrite_resume.md shows full example values ("Python", "R", "SQL"...). Replace with abbreviated placeholders — the LLM doesn't need to see example skill values.
+
+Estimated savings: ~150–200 tokens
+6. Reduce bullet-fix call frequency
+Currently 9 bullets needed fixing in the test. Each violation adds ~100–200 tokens to the fix prompt (bullet text + source bullets). Improving the main prompt's character-count compliance reduces this call or eliminates it entirely.
+
+Estimated savings: $0.017 per run when eliminated
+Low Impact, Trivial
+7. Drop indent=2 from JD analysis injection
+json.dumps(jd_analysis, indent=2) in the dynamic part — switch to compact.
+
+Estimated savings: ~50–100 tokens
+Summary Table
+#	Change	Effort	Savings/run
+1	Compact bank JSON (no indent)	1 line	~500–800 tok
+2	Strip unused bank fields	10 lines	~300–600 tok
+3	Pre-filter bank by JD keywords	~30 lines	30–60% of cache
+4	Split ATS guidelines	2 files + 2 lines	~200–400 tok
+5	Shrink output schema	prompt edit	~150–200 tok
+6	Reduce bullet violations	prompt tuning	~$0.017
+7	Compact JD analysis JSON	1 line	~50–100 tok
+Items 1 and 2 are the easiest wins — want me to implement those now?

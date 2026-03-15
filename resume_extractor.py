@@ -4,7 +4,7 @@ resume_extractor.py  — entry point
 Resume Profile & Experience Extractor
 
 Supported input: PDF, DOCX, TEX, TXT/MD, manual paste
-Output:  data/personal_profile.json
+Output:  data/profile.json
          data/experience_bank.json
 """
 
@@ -24,7 +24,7 @@ from settings import get_api_key, get_model, load_prompt
 # ── Paths ─────────────────────────────────────────────────────────────────────
 BASE_DIR     = Path(__file__).parent
 DATA_DIR     = BASE_DIR / "data"
-PROFILE_F    = DATA_DIR / "personal_profile.json"
+PROFILE_F    = DATA_DIR / "profile.json"
 EXPERIENCE_F = DATA_DIR / "experience_bank.json"
 DATA_DIR.mkdir(exist_ok=True)
 
@@ -167,7 +167,7 @@ def extract_text(source: str) -> str:
 #  Claude API call
 # ══════════════════════════════════════════════════════════════════════════════
 def parse_with_claude(text: str) -> dict:
-    print("\n🤖  Calling Claude API...")
+    print("\nCalling Claude API...")
     client = anthropic.Anthropic(api_key=get_api_key())
     system_prompt = load_prompt("parse_resume")
 
@@ -183,7 +183,7 @@ def parse_with_claude(text: str) -> dict:
 
     # Warn if Claude hit the token limit — response may be cut off
     if response.stop_reason == "max_tokens":
-        print("  ⚠️  Response was cut off (max_tokens reached). Some entries may be missing.")
+        print("  [WARNING]  Response was cut off (max_tokens reached). Some entries may be missing.")
         print("      Consider increasing max_tokens or splitting a very long resume.")
 
     raw = response.content[0].text.strip()
@@ -199,12 +199,12 @@ def parse_with_claude(text: str) -> dict:
         exp = result.get("experience_bank", result)
         n_work = len(exp.get("work_experience", []))
         n_proj = len(exp.get("projects", []))
-        print(f"  ✔  Extracted: {n_work} work experience(s), {n_proj} project(s)")
+        print(f"  [OK]  Extracted: {n_work} work experience(s), {n_proj} project(s)")
         for w in exp.get("work_experience", []):
-            print(f"      work → {w.get('title', '?')} @ {w.get('company', '?')}  ({w.get('start_date','')}–{w.get('end_date','')})")
+            print(f"      work -> {w.get('title', '?')} @ {w.get('company', '?')}  ({w.get('start_date','')} - {w.get('end_date','')})")
         return result
     except json.JSONDecodeError as e:
-        print(f"\n⚠️  JSON parse error: {e}")
+        print(f"\n[WARNING]  JSON parse error: {e}")
         print("Raw response (first 500 chars):", raw[:500])
         raise
 
@@ -330,7 +330,7 @@ def _get_experience_bank(parsed: dict) -> dict:
         if key in parsed:
             flat[key] = parsed[key]
     if flat:
-        print(f"  ℹ️  Flat response detected — remapping keys: {list(flat.keys())}")
+        print(f"  [INFO]  Flat response detected -- remapping keys: {list(flat.keys())}")
     return flat
 
 
@@ -445,44 +445,44 @@ def process_text(text: str):
 #  Display helpers
 # ══════════════════════════════════════════════════════════════════════════════
 def _print_summary(bank: dict, stats: dict):
-    print("\n" + "═" * 52)
-    print("  ✅  Resume database updated.")
-    print("═" * 52)
+    print("\n" + "=" * 52)
+    print("  [OK]  Resume database updated.")
+    print("=" * 52)
     print(f"  Work experiences  : {len(bank['work_experience'])}")
     print(f"  Projects          : {len(bank['projects'])}")
-    print("─" * 52)
+    print("-" * 52)
     print(f"  Entries added     : {stats.get('added', 0)}")
     print(f"  Duplicates merged : {stats.get('merged', 0)}")
     print(f"  Profile fields    : {stats.get('profile_updated', 0)} updated")
-    print("═" * 52)
-    print(f"\n  📁  data/personal_profile.json")
-    print(f"  📁  data/experience_bank.json")
+    print("=" * 52)
+    print(f"\n  data/profile.json")
+    print(f"  data/experience_bank.json")
 
 
 def view_stored():
     profile = load_json(PROFILE_F,    EMPTY_PROFILE)
     bank    = load_json(EXPERIENCE_F, EMPTY_EXPERIENCE)
-    print("\n" + "═" * 52)
-    print(f"  👤  {profile.get('full_name') or '(no name)'}")
+    print("\n" + "=" * 52)
+    print(f"  {profile.get('full_name') or '(no name)'}")
     if profile.get("email"):  print(f"      {profile['email']}")
     skills = profile.get("skills bank", {})
     if isinstance(skills, dict):
         for cat, items in skills.items():
             if items:
                 preview = ", ".join(items[:4])
-                suffix  = "…" if len(items) > 4 else ""
+                suffix  = "..." if len(items) > 4 else ""
                 print(f"      {cat}: {preview}{suffix}")
-    print(f"\n  💼  Work ({len(bank['work_experience'])}):")
+    print(f"\n  Work ({len(bank['work_experience'])}):")
     for w in bank["work_experience"]:
-        print(f"      [{w['id']}] {w.get('title','')} @ {w.get('company','')}  {w.get('start_date','')}–{w.get('end_date','')}")
-    print(f"\n  🚀  Projects ({len(bank['projects'])}):")
+        print(f"      [{w['id']}] {w.get('title','')} @ {w.get('company','')}  {w.get('start_date','')} - {w.get('end_date','')}")
+    print(f"\n  Projects ({len(bank['projects'])}):")
     for p in bank["projects"]:
-        print(f"      [{p['id']}] {p.get('project_name','')}  {p.get('start_date','')}–{p.get('end_date','')}")
-    print("═" * 52)
+        print(f"      [{p['id']}] {p.get('project_name','')}  {p.get('start_date','')} - {p.get('end_date','')}")
+    print("=" * 52)
 
 
 def manual_input():
-    print("\n📝  Paste resume text below. Type END on a new line when done.\n")
+    print("\nPaste resume text below. Type END on a new line when done.\n")
     lines = []
     while True:
         try:
@@ -496,15 +496,15 @@ def manual_input():
     if text:
         process_text(text)
     else:
-        print("⚠️  No content provided.")
+        print("[WARNING]  No content provided.")
 
 
 def reset_db():
-    confirm = input("⚠️  Delete all stored data? Type 'yes' to confirm: ").strip().lower()
+    confirm = input("[WARNING]  Delete all stored data? Type 'yes' to confirm: ").strip().lower()
     if confirm == "yes":
         save_json(PROFILE_F,    dict(EMPTY_PROFILE))
         save_json(EXPERIENCE_F, dict(EMPTY_EXPERIENCE))
-        print("🗑️  Database reset.")
+        print("Database reset.")
     else:
         print("Cancelled.")
 
@@ -535,7 +535,7 @@ def _prompt_choice(prompt: str, options: list, allow_back: bool = True) -> str:
 def _edit_basic_info(profile: dict) -> bool:
     """Add / update a basic string field."""
     changed = False
-    print("\n── Basic Info ──────────────────────────────")
+    print("\n-- Basic Info --")
     field = _prompt_choice("Select field", _BASIC_FIELDS)
     if field == "0":
         return False
@@ -553,7 +553,7 @@ def _edit_skills(profile: dict) -> bool:
     """Add / update / remove skills in a chosen category."""
     changed = False
     cats = list(EMPTY_SKILLS.keys())
-    print("\n── Skills ──────────────────────────────────")
+    print("\n-- Skills --")
     cat = _prompt_choice("Select category", cats)
     if cat == "0":
         return False
@@ -598,7 +598,7 @@ def _edit_list_field(profile: dict, field: str) -> bool:
     changed = False
     lst: list = profile.setdefault(field, [])
     label = field.replace("_", " ").title()
-    print(f"\n── {label} ─────────────────────────────────")
+    print(f"\n-- {label} --")
     if lst:
         for i, item in enumerate(lst, 1):
             print(f"  {i}. {item}")
@@ -636,7 +636,7 @@ def _edit_education(profile: dict) -> bool:
     """Add or remove an education entry."""
     changed = False
     edu_list: list = profile.setdefault("education", [])
-    print("\n── Education ───────────────────────────────")
+    print("\n-- Education --")
     if edu_list:
         for i, e in enumerate(edu_list, 1):
             print(f"  {i}. {e.get('degree','')} in {e.get('field','')} — {e.get('institution','')} ({e.get('start_date','')}–{e.get('end_date','')})")
@@ -687,7 +687,7 @@ def _edit_education(profile: dict) -> bool:
 
 
 def update_profile_interactive():
-    """Interactive secondary menu for editing personal_profile.json."""
+    """Interactive secondary menu for editing profile.json."""
     profile = load_json(PROFILE_F, EMPTY_PROFILE)
     # Ensure certificates key exists
     profile.setdefault("certificates", [])
@@ -702,9 +702,9 @@ def update_profile_interactive():
     ]
 
     while True:
-        print("\n" + "─" * 45)
-        print("  ✏️   Update Personal Profile")
-        print("─" * 45)
+        print("\n" + "-" * 45)
+        print("  Update Personal Profile")
+        print("-" * 45)
         for i, opt in enumerate(menu_options, 1):
             print(f"  {i}. {opt}")
         choice = input("  Select (1–5): ").strip()
@@ -726,7 +726,95 @@ def update_profile_interactive():
 
         if changed:
             save_json(PROFILE_F, profile)
-            print("  💾  Profile saved.")
+            print("  Profile saved.")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Manual experience-bank entry
+# ══════════════════════════════════════════════════════════════════════════════
+def _collect_bullets() -> list[str]:
+    """Prompt user to enter bullets one per line; empty line stops."""
+    print("  Enter bullets one per line. Leave blank to finish:")
+    bullets = []
+    while True:
+        line = input(f"    [{len(bullets)+1}] ").strip()
+        if not line:
+            break
+        bullets.append(line)
+    return bullets
+
+
+def _add_work_entry(bank: dict) -> bool:
+    print("\n-- Add Work Experience --")
+    title   = input("  Title (required): ").strip()
+    company = input("  Company (required): ").strip()
+    if not title or not company:
+        print("  Title and company are required. Cancelled.")
+        return False
+    location   = input("  Location: ").strip()
+    start_date = input("  Start date (e.g. Jan 2022): ").strip()
+    end_date   = input("  End date (e.g. Dec 2023 / Present): ").strip()
+    bullets    = _collect_bullets()
+    tags_raw   = input("  Tags (comma-separated): ").strip()
+    tags       = [t.strip() for t in tags_raw.split(",") if t.strip()]
+    adaptable  = input("  Adaptable? LLM may rewrite bullets (Y/n): ").strip().lower() != "n"
+
+    entry = {
+        "id":         next_id(bank["work_experience"], "work"),
+        "title":      title,
+        "company":    company,
+        "location":   location,
+        "start_date": start_date,
+        "end_date":   end_date,
+        "bullets":    bullets,
+        "tags":       tags,
+        "adaptable":  adaptable,
+    }
+    bank["work_experience"].append(entry)
+    save_json(EXPERIENCE_F, bank)
+    print(f"  [OK]  Added work [{entry['id']}]: {title} @ {company}")
+    return True
+
+
+def _add_project_entry(bank: dict) -> bool:
+    print("\n-- Add Project --")
+    project_name = input("  Project name (required): ").strip()
+    if not project_name:
+        print("  Project name is required. Cancelled.")
+        return False
+    start_date = input("  Start date (e.g. Jan 2023): ").strip()
+    end_date   = input("  End date (e.g. Dec 2023 / Present): ").strip()
+    tags_raw   = input("  Tags / tech stack (comma-separated): ").strip()
+    tags       = [t.strip() for t in tags_raw.split(",") if t.strip()]
+    bullets    = _collect_bullets()
+    adaptable  = input("  Adaptable? LLM may rewrite bullets (Y/n): ").strip().lower() != "n"
+
+    entry = {
+        "id":           next_id(bank["projects"], "proj"),
+        "project_name": project_name,
+        "start_date":   start_date,
+        "end_date":     end_date,
+        "tags":         tags,
+        "bullets":      bullets,
+        "adaptable":    adaptable,
+    }
+    bank["projects"].append(entry)
+    save_json(EXPERIENCE_F, bank)
+    print(f"  [OK]  Added project [{entry['id']}]: {project_name}")
+    return True
+
+
+def add_entry_interactive():
+    """Submenu: manually add a work experience or project to the bank."""
+    bank = load_json(EXPERIENCE_F, EMPTY_EXPERIENCE)
+    print("\n-- Add Entry to Experience Bank --")
+    entry_type = _prompt_choice("Entry type", ["Work experience", "Project"])
+    if entry_type == "0":
+        return
+    if entry_type == "Work experience":
+        _add_work_entry(bank)
+    else:
+        _add_project_entry(bank)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -757,23 +845,24 @@ Examples:
     if args.manual: return manual_input()
 
     if args.file:
-        print(f"\n📄  Loading: {args.file}")
+        print(f"\nLoading: {args.file}")
         text = extract_text(args.file)
         print(f"    {len(text):,} characters extracted.")
         return process_text(text)
 
     # Interactive menu
-    print("\n" + "═" * 45)
-    print("  🗂   Resume Profile & Experience Extractor")
-    print("═" * 45)
+    print("\n" + "=" * 45)
+    print("  Resume Profile & Experience Extractor")
+    print("=" * 45)
     print("  1. Import resume file (PDF / DOCX / TEX)")
     print("  2. Paste resume text manually")
     print("  3. View stored data")
-    print("  4. Update personal profile")
-    print("  5. Reset database")
-    print("  6. Exit")
-    print("─" * 45)
-    choice = input("  Select (1–6): ").strip()
+    print("  4. Update profile")
+    print("  5. Add entry to experience bank")
+    print("  6. Reset database")
+    print("  7. Exit")
+    print("-" * 45)
+    choice = input("  Select (1–7): ").strip()
 
     if choice == "1":
         path = input("  File path: ").strip().strip("\"'")
@@ -787,8 +876,10 @@ Examples:
     elif choice == "4":
         update_profile_interactive()
     elif choice == "5":
-        reset_db()
+        add_entry_interactive()
     elif choice == "6":
+        reset_db()
+    elif choice == "7":
         print("Bye!")
     else:
         print("Invalid choice.")

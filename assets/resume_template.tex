@@ -1,87 +1,138 @@
-\documentclass[letterpaper, 10pt]{article}
+\documentclass[letterpaper, 11pt]{article}
+% 定义文档类型为 article（文章类）
+% letterpaper 表示使用美国信纸尺寸 8.5 x 11 inch（美国简历标准）
+% 11pt 表示基础字体大小为 11 磅
+% 正文 (normalsize) ≈ 11pt
+% 命令	实际大小
+% \Huge	24.88 pt
+% \huge	20.74 pt
+% \LARGE	17.28 pt
+% \Large	14.4 pt
+% \large	12 pt
+% \normalsize	11 pt
+% \small	10 pt
+% \footnotesize	9 pt
+% \scriptsize	8 pt
+% \tiny	6 pt
 
+% Name	16–18 pt	最突出
+% Section Title	（如 Skills / Experience）	12–14 pt	比正文稍大
+% Professional Summary	10 pt（和正文一样）	重要信息，需要易读
+% Experience bullet points	10 pt	主要内容
+% Skills 内容	9 pt	通常是列表，可稍小
+% Contact info	9 pt	次要信息
 % ========== Packages ==========
 \usepackage[empty]{fullpage}
 \usepackage{titlesec}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
-\usepackage[english]{babel}
-\usepackage{tabularx}
+\usepackage[english]{babel} % 设置文档语言为 English， 主要影响断词规则（hyphenation）和语言相关排版
+% \usepackage{tabularx}
 \usepackage{microtype}
+\usepackage{verbatim}
+\newlength{\bulletmeasure} % logs bullet width ratio to .log file %作用：原样输出文本， 不会解析 LaTeX 命令。
+
 \input{glyphtounicode}
 \pdfgentounicode=1
 
 %========== Layout ==========
-\usepackage[top=0.5in, bottom=0.5in, left=0.5in, right=0.5in]{geometry}
-\pagenumbering{gobble}
+\usepackage[top=0.4in, bottom=0.4in, left=0.5in, right=0.5in]{geometry}
+\pagenumbering{gobble}  %完全关闭页面编号（page number） 不需要调整下面的header和footer选项了----------------------------------------------------------------------------------------
 \urlstyle{same}
-\raggedbottom
+% \raggedbottom
 \setlength{\parindent}{0pt}
-
+\setlength{\tabcolsep}{0pt} % 让subtitle对齐两边
+\usepackage{setspace}
+% \linespread{0.9} %调整行间距 行距 = 默认行距 × 0.95 使用Xchart字体时候使用
 %==============Font ==========
 \usepackage{newtxtext}
+% \usepackage[expert]{XCharter} % 推荐使用
+% \usepackage{fontawesome5} %在 LaTeX 文档中使用 Font Awesome 5 图标（电话、邮箱、GitHub、LinkedIn 等），常用于简历和个人页面。
 
 %==============Section Style ===============
 \titleformat{\section}{\vspace{0pt}\scshape\raggedright\large}{}{0em}{}[\titlerule \vspace{2pt}]
-\titlespacing{\section}{0pt}{0pt}{2pt}
+\titlespacing{\section}{0pt}{0pt}{1.5pt}
+% 0pt section 左边距
+% 2pt section 上方间距
+% 2pt section 下方间距
 
 %==============List Style ===============
 \setlist[itemize]{
-  leftmargin=1em,
-  itemsep=1pt,
-  topsep=2pt,
-  parsep=0pt,
-  partopsep=0pt
+  % leftmargin= 1em, 
+  itemsep= 0pt, %bullet 之间的间隔
+  topsep= 4pt,
+  parsep= 2pt, 
+  partopsep= 2pt 
 }
+%==============Custom commands ===============
+% define resume bullet point
+\newcommand{\resumeItem}[1]{
+  \item\small{{\settowidth{\bulletmeasure}{#1}\typeout{BULLET-RATIO: \the\bulletmeasure\space/ \the\linewidth}#1}} 
+}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$} % 设置bullet style
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=0.15in]} % bullet和左侧距离
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}} % bullet和下一个title的距离
 
-% ========== Custom Commands ==========
-\newcommand{\resumeSubheading}[4]{
-    \textbf{#1} \hfill #2 \\
-    \textit{#3} \hfill \textit{#4}
-}
-\newcommand{\resumeProjectHeading}[2]{
-   #1 \hfill #2
-}
-\newcommand{\resumeSchoolHeading}[2]{
-   #1 \hfill #2
-}
+% define subheading list
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}\vspace{-4pt}} % bullet point& section title space
+
+% define experience subheading 
+\newcommand{\resumeSubheading}[4]{ \small\vspace{0pt}\item \textbf{#1} -- \textit{\small#3}  \hfill \textit{\small#4} \textbar\ \small#2 \vspace{-6pt}} % subtitlle & bullet space
+
+% define project subheading
+\newcommand{\resumeProjectHeading}[2]{\small\vspace{0pt}\item {\small#1} \hfill {\small#2} \vspace{-6pt}}% subtitlle & bullet space
+
+% define education subheading
+\newcommand{\resumeEduCompact}[4]{ \small\vspace{0pt}\item \textbf{#1} \textbar\ {\small #3} \hfill {\small #2 \textbar\ \small#4}\vspace{-2pt}}
+
 
 \begin{document}
-
-% -----------Personal Information-----------
+% -----------Heading-----------
 \begin{center}
-{\Large \textbf{Mohan (Mason) Xing}} \\
-{\small Chino Hills, CA 91709 $|$ (510)789-3168 $|$ \href{mailto:masonxmh@gmail.com}{masonxmh@gmail.com} $|$ \href{linkedin.com/in/mx1989/}{linkedin.com/in/mx1989/} $|$ \href{github.com/masonxmh}{github.com/masonxmh}}
+    {\Large \textbf{Mohan (Mason) Xing}}\vspace{-4pt}\\
+{\footnotesize Chino Hills, CA 91709 \textbar\ (510)789-3168 \textbar\ \href{mailto:masonxmh@gmail.com}{masonxmh@gmail.com} \textbar\ \href{linkedin.com/in/mx1989/}{linkedin.com/in/mx1989/} \textbar\ \href{github.com/masonxmh}{github.com/masonxmh}}
 \end{center}
-\vspace{-10pt}
+\vspace{-10pt} %add space between header and sections
 
 % ---------- Professional Summary ----------
 \section{Professional Summary}
-{
+{\small
+\setlength{\baselineskip}{11pt}
 Process Modeling Engineer turned Data Analyst/Scientist with a Master's Degree in Applied Data Science and 5+ years leveraging operations data analytics and process optimization in the chemical and energy industries. Skilled in prototyping and evaluating end-to-end machine learning and statistical modeling solutions, with expertise in Spark, scikit-learn, TensorFlow, and SQL.
-}
+\par}
 
 % ---------- Skills ----------
-\section{Skills}
-{\small
+\section{Technical Skills}
+{\footnotesize
 {{SKILLS_SECTION}}
 }
 
 % ---------- Experience ----------
-\section{Professional Experience}
+\section{Experience}
+\resumeSubHeadingListStart
 {{EXPERIENCE_SECTION}}
+\resumeSubHeadingListEnd
 
 % ---------- Projects ----------
 \section{Projects}
+\resumeSubHeadingListStart
 {{PROJECTS_SECTION}}
+\resumeSubHeadingListEnd
 
 % ---------- Education ----------
 \section{Education}
-\resumeSchoolHeading
-{\textbf{University of Southern California} $|$ \emph{M.S., Applied Data Science} $|$ Los Angeles, CA}{Jan 2021 --- Dec 2022}\\
-\resumeSchoolHeading
-{\textbf{California State University, Long Beach} $|$ \emph{M.S., Chemical Engineering} $|$ Long Beach, CA}{Aug 2016 --- Dec 2017}\\
-\resumeSchoolHeading
-{\textbf{University of California, Berkeley} $|$ \emph{B.S., Chemical Engineering} $|$ Berkeley, CA}{Aug 2011 --- May 2014}\\
-
+\resumeSubHeadingListStart
+\resumeEduCompact
+{University of Southern California}{Los Angeles, CA}
+{M.S., Applied Data Science}{Jan 2021 -- Dec 2022}
+\resumeEduCompact
+{California State University, Long Beach}{Long Beach, CA}
+{M.S., Chemical Engineering}{Aug 2016 -- Dec 2017}
+\resumeEduCompact
+{University of California, Berkeley}{Berkeley, CA}
+{B.S., Chemical Engineering}{Aug 2011 -- May 2014}
+\resumeSubHeadingListEnd
+{\small\typeout{LINE-HEIGHT: \the\baselineskip}}
+\typeout{PAGE-OVERFLOW: pagetotal=\the\pagetotal, pagegoal=\the\pagegoal, overflow=\the\dimexpr\pagetotal-\pagegoal\relax}
 \end{document}

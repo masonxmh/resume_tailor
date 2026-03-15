@@ -10,6 +10,10 @@ CONFIG_DIR  = Path(__file__).parent
 ENV_FILE    = CONFIG_DIR / ".env"
 PROMPTS_DIR = CONFIG_DIR / "prompts"
 
+# Resume layout — controls both pre-filter and LLM rules
+TOP_K_WORK     = 3   # max work experience entries sent to LLM
+TOP_K_PROJECTS = 3   # max project entries sent to LLM (pre-filtered locally)
+
 
 def load_env() -> dict:
     """Parse key=value pairs from .env file. Lines starting with # are ignored."""
@@ -36,7 +40,7 @@ def get_api_key() -> str:
     key = env.get("ANTHROPIC_API_KEY", "")
     if not key or key.startswith("sk-ant-your"):
         raise ValueError(
-            "\n❌  API key not set.\n"
+            "\n[ERROR]  API key not set.\n"
             "    Edit config/.env and replace the placeholder with your key:\n"
             "    ANTHROPIC_API_KEY=sk-ant-...\n"
             "    Or export it as an environment variable:\n"

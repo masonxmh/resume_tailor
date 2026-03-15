@@ -2,12 +2,12 @@
 scripts/init_template.py
 
 Generates assets/resume_template.tex from assets/base_template.tex by
-pre-filling the static HEADER and EDUCATION blocks from personal_profile.json.
+pre-filling the static HEADER and EDUCATION blocks from profile.json.
 
-Pure Python — no LLM API calls. Reads data/personal_profile.json directly.
+Pure Python — no LLM API calls. Reads data/profile.json directly.
 
-The resulting resume_template.tex retains only dynamic placeholders:
-  {{SUMMARY}}, {{SKILLS_SECTION}}, {{EXPERIENCE_SECTION}}, {{PROJECTS_SECTION}}
+The resulting resume_template.tex retains only the per-job dynamic placeholders:
+  {{SKILLS_SECTION}}, {{EXPERIENCE_SECTION}}, {{PROJECTS_SECTION}}
 
 Called automatically by resume_tailor.py when resume_template.tex is absent.
 Run directly to regenerate after personal info or education changes:
@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 BASE_TEMPLATE = ROOT / "assets" / "base_template.tex"
 OUTPUT_TEMPLATE = ROOT / "assets" / "resume_template.tex"
-PROFILE_PATH = ROOT / "data" / "personal_profile.json"
+PROFILE_PATH = ROOT / "data" / "profile.json"
 
 
 # ---------------------------------------------------------------------------
@@ -84,10 +84,10 @@ def _build_header(profile: dict) -> str:
         display = website.replace("https://", "").replace("http://", "")
         parts.append(rf"\href{{{website}}}{{{_escape(display)}}}")
 
-    contact_line = " $|$ ".join(parts)
+    contact_line = r" \textbar\ ".join(parts)
     return (
-        rf"{{\Large \textbf{{{name}}}}} \\" + "\n"
-        rf"{{\small {contact_line}}}"
+        rf"{{\Large \textbf{{{name}}}}}\vspace{{-4pt}}\\" + "\n"
+        rf"{{\footnotesize {contact_line}}}"
     )
 
 
@@ -102,16 +102,15 @@ _DEGREE_ABBREV = {
 
 
 def _build_summary(profile: dict) -> str:
-    """Render the professional summary from personal_profile.json."""
+    """Render the professional summary from profile.json."""
     return _escape(profile.get("summary", ""))
 
 
 def _build_education(education: list) -> str:
-    r"""Render education entries using \resumeSchoolHeading.
+    r"""Render education entries using \resumeEduCompact.
 
     Format:
-      \resumeSchoolHeading
-      {\textbf{Institution} $|$ \emph{Degree, Field} $|$ Location}{Start --- End}\\
+      \resumeEduCompact{Institution}{Location}{Degree, Field}{Start -- End}
     """
     lines = []
     for edu in education:
@@ -125,13 +124,12 @@ def _build_education(education: list) -> str:
         gpa = edu.get("gpa", "")
         coursework = edu.get("coursework", [])
 
-        dates = f"{start} --- {end}" if start and end else end or start
-        left = rf"\textbf{{{institution}}} $|$ \emph{{{degree}, {field}}}"
-        if location:
-            left += rf" $|$ {location}"
+        dates = f"{start} -- {end}" if start and end else end or start
+        degree_field = f"{degree}, {field}"
 
-        lines.append(rf"\resumeSchoolHeading")
-        lines.append(rf"{{{left}}}{{{dates}}}\\")
+        lines.append(rf"\resumeEduCompact")
+        lines.append(rf"{{{institution}}}{{{location}}}")
+        lines.append(rf"{{{degree_field}}}{{{dates}}}")
 
         if gpa:
             lines.append(rf"\textit{{GPA: {_escape(gpa)}}}\\")
@@ -148,10 +146,10 @@ def _build_education(education: list) -> str:
 
 def generate_template() -> Path:
     """
-    Read personal_profile.json, fill HEADER + SUMMARY + EDUCATION into base_template.tex,
-    and write assets/resume_template.tex.
+    Read profile.json, fill {{HEADER}}, {{SUMMARY}}, and {{EDUCATION_SECTION}}
+    into base_template.tex, and write assets/resume_template.tex.
 
-    The output file still contains:
+    The output file still contains the per-job dynamic placeholders:
       {{SKILLS_SECTION}}, {{EXPERIENCE_SECTION}}, {{PROJECTS_SECTION}}
     which are filled per-job-application by fill_template.py.
 
@@ -168,6 +166,36 @@ def generate_template() -> Path:
         profile = json.load(f)
 
     template = BASE_TEMPLATE.read_text(encoding="utf-8")
+
+    # Inject bullet measurement length after the packages block
+    template = template.replace(
+        r"\usepackage{verbatim}",
+        r"\usepackage{verbatim}" + "\n"
+        r"\newlength{\bulletmeasure} % logs bullet width ratio to .log file",
+    )
+
+    # Redefine \resumeItem to auto-measure bullet width inside \small context
+    template = template.replace(
+        "\\newcommand{\\resumeItem}[1]{\n  \\item\\small{#1} \n}",
+        "\\newcommand{\\resumeItem}[1]{\n"
+        "  \\item\\small{{\\settowidth{\\bulletmeasure}{#1}"
+        "\\typeout{BULLET-RATIO: \\the\\bulletmeasure\\space/ \\the\\linewidth}"
+        "#1}} \n"
+        "}",
+    )
+
+    # Inject page diagnostics before \end{document}:
+    #   LINE-HEIGHT: \baselineskip at end of content (reflects bullet font size)
+    #   PAGE-OVERFLOW: pagetotal - pagegoal (positive = content spills onto page 2)
+    page_diagnostics = "\n".join([
+        r"{\small\typeout{LINE-HEIGHT: \the\baselineskip}}",
+        r"\typeout{PAGE-OVERFLOW: pagetotal=\the\pagetotal, pagegoal=\the\pagegoal, overflow=\the\dimexpr\pagetotal-\pagegoal\relax}",
+    ])
+    template = template.replace(
+        r"\end{document}",
+        page_diagnostics + "\n" + r"\end{document}",
+    )
+
     template = template.replace("{{HEADER}}", _build_header(profile))
     template = template.replace("{{SUMMARY}}", _build_summary(profile))
     template = template.replace("{{EDUCATION_SECTION}}", _build_education(profile.get("education", [])))
@@ -179,7 +207,7 @@ def generate_template() -> Path:
 if __name__ == "__main__":
     try:
         path = generate_template()
-        print(f"✅  Generated: {path}")
+        print(f"[OK]  Generated: {path}")
     except Exception as e:
-        print(f"❌  {e}")
+        print(f"[ERROR]  {e}")
         sys.exit(1)

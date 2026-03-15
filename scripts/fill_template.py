@@ -7,6 +7,10 @@ by scripts/init_template.py), replaces the remaining dynamic {{PLACEHOLDER}}
 markers, and writes the final .tex file to the output directory.
 """
 
+import argparse
+import json
+import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -69,13 +73,90 @@ def escape_latex(text: str) -> str:
 
 
 
+def _process_plain(text: str) -> str:
+    """Escape plain text and convert ^superscripts to LaTeX inline math.
+
+    Handles both ASCII ^ (U+005E) and Unicode modifier ˆ (U+02C6) that
+    LLMs sometimes emit instead of the ASCII caret.
+    """
+    sup_contents: list[str] = []
+
+    def _save_sup(m: re.Match) -> str:
+        sup_contents.append(m.group(1))
+        return f"\x00SUP{len(sup_contents) - 1}\x00"
+
+    text = re.sub(r"[\^ˆ](\w+)", _save_sup, text)
+    text = escape_latex(text)
+    for i, inner in enumerate(sup_contents):
+        text = text.replace(f"\x00SUP{i}\x00", f"$^{{{inner}}}$")
+    return text
+
+
+def _math_escape(text: str) -> str:
+    """Minimal escaping for content inside LaTeX math mode ($...$).
+
+    Leaves ^, _, =, digits, letters untouched (valid math syntax).
+    Only escapes characters that are illegal even in math mode.
+    """
+    result = []
+    for ch in text:
+        if ch == "%":
+            result.append(r"\%")
+        elif ch == "&":
+            result.append(r"\&")
+        elif ch == "#":
+            result.append(r"\#")
+        elif ch == "{":
+            result.append(r"\{")
+        elif ch == "}":
+            result.append(r"\}")
+        else:
+            result.append(ch)
+    return "".join(result)
+
+
+def _process_bullet(text: str) -> str:
+    """Convert a raw bullet string to valid LaTeX.
+
+    Marker conventions (from the LLM prompt):
+      **text**   → \\textbf{text}        (named technical terms)
+      ^^text^^   → $\\mathbf{text}$      (metrics and math expressions)
+
+    Both markers are extracted before plain-text processing so that
+    escape_latex never corrupts their contents.
+    """
+    math_contents: list[str] = []
+    bold_contents: list[str] = []
+
+    def _save_math(m: re.Match) -> str:
+        math_contents.append(m.group(1))
+        return f"\x00MATH{len(math_contents) - 1}\x00"
+
+    def _save_bold(m: re.Match) -> str:
+        bold_contents.append(m.group(1))
+        return f"\x00BOLD{len(bold_contents) - 1}\x00"
+
+    # Extract ^^math^^ first (before ^superscript processing in _process_plain)
+    text = re.sub(r"\^\^(.+?)\^\^", _save_math, text)
+    text = re.sub(r"\*\*(.+?)\*\*", _save_bold, text)
+    text = _process_plain(text)
+
+    for i, inner in enumerate(math_contents):
+        text = text.replace(f"\x00MATH{i}\x00", rf"$\mathbf{{{_math_escape(inner)}}}$")
+
+    for i, inner in enumerate(bold_contents):
+        text = text.replace(f"\x00BOLD{i}\x00", rf"\textbf{{{_process_plain(inner)}}}")
+
+    return text
+
+
 def build_skills_section(skills: dict) -> str:
     """Each category on its own line ending with \\, matching resume.tex style."""
     lines = []
     items = [(cat, vals) for cat, vals in skills.items() if vals]
     for i, (category, values) in enumerate(items):
         items_str = ", ".join(escape_latex(s) for s in values)
-        ending = r"\\" if i < len(items) - 1 else ""
+        ending = r"\\[-2.5pt]" if i < len(items) - 1 else ""
         lines.append(rf"\textbf{{{escape_latex(category)}}}: {items_str}{ending}")
     return "\n".join(lines)
 
@@ -91,46 +172,48 @@ def build_experience_section(work_experience: list) -> str:
         end = escape_latex(entry.get("end_date", ""))
         bullets = entry.get("bullets", [])
 
-        bullet_items = "\n".join(rf"\item {escape_latex(b)}" for b in bullets)
+        bullet_items = "\n".join(rf"\resumeItem{{{_process_bullet(b)}}}" for b in bullets)
         block = (
             rf"\resumeSubheading" + "\n"
             rf"{{{title}}}{{{start} -- {end}}}" + "\n"
             rf"{{{company}}}{{{location}}}" + "\n"
-            r"\begin{itemize}" + "\n"
+            r"\resumeItemListStart" + "\n"
             f"{bullet_items}\n"
-            r"\end{itemize}"
+            r"\resumeItemListEnd"
         )
         blocks.append(block)
     return "\n\n".join(blocks)
 
 
 def build_projects_section(projects: list) -> str:
-    r"""Uses \resumeProjectHeading{\textbf{Name} $|$ \emph{Tech}}{Date}."""
+    r"""Uses \resumeProjectHeading{\textbf{Name} \textbar\ \emph{Tech}}{Date}."""
     blocks = []
     for proj in projects:
         name = escape_latex(proj.get("project_name", ""))
         tech = escape_latex(proj.get("tech_stack", ""))
-        date = escape_latex(proj.get("date", ""))
+        start = proj.get("start_date", "")
+        end = proj.get("end_date", "")
+        date = escape_latex(f"{start} -- {end}" if start else end)
         bullets = proj.get("bullets", [])
 
         if tech:
-            heading_arg = rf"\textbf{{{name}}} $|$ \emph{{{tech}}}"
+            heading_arg = rf"\textbf{{{name}}} \textbar\ \emph{{{tech}}}"
         else:
             heading_arg = rf"\textbf{{{name}}}"
 
-        bullet_items = "\n".join(rf"\item {escape_latex(b)}" for b in bullets)
+        bullet_items = "\n".join(rf"\resumeItem{{{_process_bullet(b)}}}" for b in bullets)
         block = (
             rf"\resumeProjectHeading{{{heading_arg}}}{{{date}}}" + "\n"
-            r"\begin{itemize}" + "\n"
+            r"\resumeItemListStart" + "\n"
             f"{bullet_items}\n"
-            r"\end{itemize}"
+            r"\resumeItemListEnd"
         )
         blocks.append(block)
     return "\n\n".join(blocks)
 
 
 
-def fill_template(profile: dict, tailored: dict, output_dir: Path, output_name: str) -> Path:
+def fill_template(profile: dict, tailored: dict, output_dir: Path) -> Path:
     """
     Fill the LaTeX template with tailored content.
     Returns the path to the generated .tex file.
@@ -154,7 +237,7 @@ def fill_template(profile: dict, tailored: dict, output_dir: Path, output_name: 
         _sort_by_date(tailored.get("work_experience", []), "end_date")
     )
     projects = build_projects_section(
-        _sort_by_date(tailored.get("projects", []), "date")
+        _sort_by_date(tailored.get("projects", []), "end_date")
     )
 
     content = template
@@ -164,6 +247,36 @@ def fill_template(profile: dict, tailored: dict, output_dir: Path, output_name: 
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    tex_path = output_dir / f"{output_name}.tex"
+    tex_path = output_dir / "resume.tex"
     tex_path.write_text(content, encoding="utf-8")
     return tex_path
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Fill LaTeX resume template from a saved LLM JSON file.",
+        epilog="Example: python -m scripts.fill_template -f output/Company_Role_20240101/LLM_Company_Role_20240101.json",
+    )
+    parser.add_argument("-f", "--file", required=True, help="Path to LLM_<name>.json file")
+    parser.add_argument("--output-dir", help="Output directory (default: same directory as the JSON file)")
+    parser.add_argument("--output-name", help="Output filename stem (default: JSON filename with LLM_ prefix stripped)")
+    args = parser.parse_args()
+
+    json_path = Path(args.file)
+    if not json_path.exists():
+        print(f"[ERROR]  File not found: {json_path}")
+        sys.exit(1)
+
+    with open(json_path, encoding="utf-8") as f:
+        tailored = json.load(f)
+
+    stem = json_path.stem  # e.g. "LLM_Company_Role_20240101"
+    output_name = args.output_name or (stem[4:] if stem.startswith("LLM_") else stem)
+    output_dir = Path(args.output_dir) if args.output_dir else json_path.parent
+
+    try:
+        tex_path = fill_template({}, tailored, output_dir, output_name)
+        print(f"[OK]  Generated: {tex_path}")
+    except Exception as e:
+        print(f"[ERROR]  {e}")
+        sys.exit(1)

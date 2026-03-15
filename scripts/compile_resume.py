@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 ENGINES = ["pdflatex", "xelatex", "lualatex"]
-AUX_EXTENSIONS = [".aux", ".log", ".out", ".toc", ".fls", ".fdb_latexmk"]
+AUX_EXTENSIONS = [".out", ".toc", ".fls", ".fdb_latexmk"]
 
 
 def available_engines() -> list[str]:
@@ -56,7 +56,7 @@ def compile_resume(tex_path: Path, runs: int = 2) -> Path | None:
     engines = available_engines()
     if not engines:
         print(
-            "❌  No LaTeX engine found. "
+            "[ERROR]  No LaTeX engine found. "
             "Install TeX Live or MiKTeX and ensure xelatex/pdflatex is on PATH."
         )
         return None
@@ -74,7 +74,7 @@ def compile_resume(tex_path: Path, runs: int = 2) -> Path | None:
                 aux = output_dir / tex_path.with_suffix(ext).name
                 if aux.exists():
                     aux.unlink()
-            print(f"   ✅  Compiled with {engine}")
+            print(f"   [OK] Compiled with {engine}")
             return pdf_path
 
         # Show errors from this engine before trying the next
@@ -86,7 +86,7 @@ def compile_resume(tex_path: Path, runs: int = 2) -> Path | None:
                 print(f"   {engine} errors: {'; '.join(error_lines[:3])}")
         print(f"   {engine} failed, trying next engine...")
 
-    print("❌  All engines failed. Edit the .tex file and recompile manually.")
+    print("[ERROR]  All engines failed. Edit the .tex file and recompile manually.")
     print(f"   Manual: cd \"{output_dir}\" && xelatex -interaction=nonstopmode \"{tex_path.name}\"")
     return None
 
@@ -101,7 +101,7 @@ if __name__ == "__main__":
 
     tex = Path(sys.argv[1]).resolve()
     if not tex.exists():
-        print(f"❌  File not found: {tex}")
+        print(f"[ERROR]  File not found: {tex}")
         print("    Run from the project root and provide the full relative path.")
         print("    Example: python scripts/compile_resume.py output/Company_Role_Date/Company_Role_Date.tex")
         sys.exit(1)
